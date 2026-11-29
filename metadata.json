@@ -1,0 +1,6 @@
+{
+  "name": "MallScan POS",
+  "description": "Fast retail-counter barcode billing, AI Snap-to-Add inventory, and automated digital receipt delivery for Indian shops.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

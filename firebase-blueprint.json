@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Shop profile, GST toggle, UPI ID, invoice numbering, delivery channel, and SHA-256 Owner PIN configuration.",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "gstin": { "type": "string", "maxLength": 15 },
+        "enableGst": { "type": "boolean" },
+        "upiId": { "type": "string", "maxLength": 256 },
+        "invoicePrefix": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "nextInvoiceNumber": { "type": "number" },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["whatsapp_instant", "sms_instant", "webhook_api"]
+        },
+        "autoSendOnCheckout": { "type": "boolean" },
+        "webhookUrl": { "type": "string", "maxLength": 512 },
+        "webhookApiKey": { "type": "string", "maxLength": 256 },
+        "ownerPinEnabled": { "type": "boolean" },
+        "ownerPinHash": { "type": "string", "maxLength": 64 },
+        "pinProtectSettings": { "type": "boolean" },
+        "pinProtectInventoryEdit": { "type": "boolean" },
+        "pinProtectRefunds": { "type": "boolean" },
+        "pinProtectRevenue": { "type": "boolean" }
+      },
+      "required": ["shopName", "enableGst", "invoicePrefix", "nextInvoiceNumber", "deliveryMode"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Indian retail catalog SKU indexed by barcode.",
+      "type": "object",
+      "properties": {
+        "barcode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "packSize": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "maxLength": 60 },
+        "mrp": { "type": "number" },
+        "price": { "type": "number" },
+        "gstRate": { "type": "number", "enum": [0, 5, 12, 18] },
+        "stockQty": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["barcode", "name", "mrp", "price", "gstRate", "stockQty"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Shop customer record keyed by 10-digit Indian mobile number.",
+      "type": "object",
+      "properties": {
+        "mobile": { "type": "string", "pattern": "^[6-9]\\d{9}$", "maxLength": 15 },
+        "name": { "type": "string", "maxLength": 80 },
+        "visitCount": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "lastVisit": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "creditBalance": { "type": "number" },
+        "lastKhataUpdatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["mobile", "visitCount", "totalSpent"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Finalized retail tax invoice with GST breakdown, payment method, and optional Khata or Return records.",
+      "type": "object",
+      "properties": {
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "timestamp": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "customerMobile": { "type": "string", "maxLength": 20 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "subtotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "taxTotal": { "type": "number" },
+        "cgstTotal": { "type": "number" },
+        "sgstTotal": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "totalSavings": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["upi", "cash", "card", "khata"] },
+        "deliveryChannel": { "type": "string", "enum": ["whatsapp_instant", "sms_instant", "webhook_api"] },
+        "deliveryStatus": { "type": "string", "enum": ["pending", "sent", "failed", "skipped_guest"] }
+      },
+      "required": ["invoiceId", "timestamp", "grandTotal", "paymentMethod", "deliveryStatus"]
+    },
+    "HeldBill": {
+      "title": "HeldBill",
+      "description": "Parked counter cart held while serving another customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "heldAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "grandTotal": { "type": "number" },
+        "note": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["id", "heldAt", "grandTotal"]
+    },
+    "KhataTransaction": {
+      "title": "KhataTransaction",
+      "description": "Customer Khata / Udhaar credit or payment ledger entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerMobile": { "type": "string", "maxLength": 15 },
+        "timestamp": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "type": {
+          "type": "string",
+          "enum": ["credit_sale", "payment_received", "return_adjustment", "manual_credit"]
+        },
+        "amount": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "invoiceId": { "type": "string", "maxLength": 64 },
+        "note": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["id", "customerMobile", "timestamp", "type", "amount", "balanceAfter"]
+    }
+  },
+  "firestore": {
+    "/shops/{userId}/meta/{docId}": {
+      "schema": "ShopSettings",
+      "description": "Shop profile and POS settings scoped strictly to the signed-in shop owner UID."
+    },
+    "/shops/{userId}/products/{barcode}": {
+      "schema": "Product",
+      "description": "Shop product inventory catalog scoped strictly to the signed-in shop owner UID."
+    },
+    "/shops/{userId}/customers/{mobile}": {
+      "schema": "Customer",
+      "description": "Shop customer records and Khata balances scoped strictly to the signed-in shop owner UID."
+    },
+    "/shops/{userId}/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Shop tax invoices and return records scoped strictly to the signed-in shop owner UID."
+    },
+    "/shops/{userId}/heldBills/{billId}": {
+      "schema": "HeldBill",
+      "description": "Parked counter bills scoped strictly to the signed-in shop owner UID."
+    },
+    "/shops/{userId}/khata/{txId}": {
+      "schema": "KhataTransaction",
+      "description": "Customer Khata passbook transactions scoped strictly to the signed-in shop owner UID."
+    }
+  }
+}
